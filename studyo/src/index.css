@@ -14,6 +14,7 @@
   --color-odak: oklch(0.5 0.09 178);
   --color-hata: oklch(0.52 0.17 28);
   --color-ekran: oklch(0.17 0.01 170);        /* önizleme çerçevesi */
+  --color-marka: #a8542a;                     /* logodaki turuncu (yazıda okunur olsun diye bir tık koyu) */
 
   --radius-k: 6px;
   --radius-b: 14px;

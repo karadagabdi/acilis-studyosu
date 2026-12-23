@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo-kucuk.png" alt="Açılış Stüdyosu" width="260"></p>
+
 # Açılış Stüdyosu
 
 Bilgisayarının açılış ekranını kendin tasarla: fotoğrafını koy, yazıları değiştir, renkleri, yazı tipini ve yazı animasyonunu seç. Sayfa sana kurulum paketi verir, paketi kurunca açılış değişir.

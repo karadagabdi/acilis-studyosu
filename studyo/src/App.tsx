@@ -125,11 +125,12 @@ export default function App() {
   return (
     <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 py-6">
-        <a href="./" className="flex items-center gap-2.5 text-lg font-bold tracking-[-0.02em]" aria-label="Açılış Stüdyosu ana sayfa">
-          <span aria-hidden className="grid size-8 place-items-center rounded-[7px]" style={{ background: a.renk.zemin }}>
-            <span className="h-4 w-1 animate-pulse" style={{ background: a.renk.yazi }} />
+        <a href="./" className="flex items-center gap-3" aria-label="Açılış Stüdyosu ana sayfa">
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={34} height={36} className="h-9 w-auto" />
+          <span className="text-[15px] font-bold uppercase leading-[1.05] tracking-[0.06em]">
+            <span className="block">Açılış</span>
+            <span className="block text-marka">Stüdyosu</span>
           </span>
-          Açılış Stüdyosu
         </a>
         <nav className="-mx-3 flex flex-wrap items-center gap-1 text-sm sm:mx-0">
           <input ref={ayarGir} type="file" accept="application/json,.json" hidden onChange={(e) => { ayarYukle(e.target.files?.[0]); e.target.value = '' }} />
