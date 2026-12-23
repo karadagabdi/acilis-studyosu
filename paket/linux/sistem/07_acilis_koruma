@@ -1,0 +1,30 @@
+#!/bin/sh
+# Açılış Stüdyosu koruması: yeni tema ile başlayan bir açılış masaüstüne ulaşamazsa
+# GRUB bir sonraki açılışta kurulum anındaki çekirdeği, initrd'yi ve eski temayı seçer.
+# yeni -> deneniyor -> (masaüstü geldi) onaylandi | (gelmedi) yedek
+set -e
+. /usr/share/grub/grub-mkconfig_lib
+BY=/boot/acilis-yedek
+[ -f $BY/bilgi ] || exit 0
+. $BY/bilgi
+[ -f $BY/vmlinuz ] && [ -f $BY/initrd.img ] && [ -d "/lib/modules/$SURUM/kernel" ] || exit 0
+cat <<EOF
+if [ "\${acilis_durum}" = "deneniyor" ]; then
+  set acilis_durum=yedek
+  save_env acilis_durum
+elif [ "\${acilis_durum}" = "yeni" ]; then
+  set acilis_durum=deneniyor
+  save_env acilis_durum
+fi
+if [ "\${acilis_durum}" = "yedek" ]; then
+  set default="acilis-yedek"
+EOF
+if [ -n "$ESKI_TEMA" ] && [ -f "$ESKI_TEMA" ]; then
+  echo "  set theme=(\$root)$(make_system_path_relative_to_its_root "$ESKI_TEMA")"
+else
+  echo "  unset theme"
+fi
+cat <<EOF
+fi
+set fallback="acilis-yedek"
+EOF

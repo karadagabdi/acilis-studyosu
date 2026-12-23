@@ -1,0 +1,4 @@
+paket/windows/* -text
+*.png binary
+*.ttf binary
+*.tflite binary

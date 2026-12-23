@@ -1,0 +1,68 @@
+#!/bin/bash
+# Açılış Stüdyosu yönetim komutu
+#   acilis durum          şu anki durum
+#   sudo acilis dene      yedek moda düştüyse yeni açılışı tekrar dene
+#   sudo acilis geri-al   her şeyi kurulumdan önceki hâline döndür
+#   acilis onayla         (açılışta kendiliğinden çalışır)
+export PATH=/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+AD=acilis-studyosu; V=/var/lib/$AD; Y=$V/yedek; BY=/boot/acilis-yedek; ENVF=/boot/grub/grubenv
+durum() { grub-editenv "$ENVF" list 2>/dev/null | sed -n 's/^acilis_durum=//p'; }
+kok() { [ "$(id -u)" = 0 ] || { echo "Yönetici olarak çalıştır: sudo acilis $1" >&2; exit 1; }; }
+gorsel_var() {
+  pgrep -x 'Xorg|Xwayland|X|gnome-shell|kwin_wayland|kwin_x11|sddm-greeter.*|lightdm-gtk-gre|slick-greeter|cosmic-greeter|cosmic-comp|weston|sway|Hyprland|labwc|xfwm4|cinnamon|mutter|gdm-wayland-ses' >/dev/null
+}
+dm_var() {
+  [ -s /etc/X11/default-display-manager ] && return 0
+  [ -e /etc/systemd/system/display-manager.service ] && return 0
+  return 1
+}
+case "${1:-}" in
+  durum)
+    [ -f "$V/kurulu" ] || { echo "Kurulu değil."; exit 0; }
+    case "$(durum)" in
+      onaylandi) echo "Yeni açılış çalışıyor, sorunsuz açıldığı onaylandı." ;;
+      yeni) echo "Yeni açılış kurulu, ilk yeniden başlatmayı bekliyor." ;;
+      deneniyor) echo "Yeni açılış şu anda deneniyor." ;;
+      yedek) echo "Yeni açılış tamamlanamadı, eski açılış kullanılıyor. Tekrar denemek için: sudo acilis dene" ;;
+      *) echo "Kurulu (açılış koruması kapalı)." ;;
+    esac ;;
+  dene) kok dene; grub-editenv "$ENVF" set acilis_durum=yeni && echo "Sonraki açılışta yeni tema tekrar denenecek." ;;
+  onayla)
+    kok onayla
+    [ "$(durum)" = deneniyor ] || exit 0
+    grep -q 'acilis.yedek=1' /proc/cmdline && exit 0
+    for _ in $(seq 90); do
+      if gorsel_var || ! dm_var; then sleep 5; grub-editenv "$ENVF" set acilis_durum=onaylandi; exit 0; fi
+      sleep 2
+    done ;;
+  geri-al|kaldir)
+    kok geri-al
+    [ -f "$Y/grub" ] || { echo "Yedek bulunamadı: $Y" >&2; exit 1; }
+    cp -p "$Y/grub" /etc/default/grub
+    if [ -f "$Y/plymouthd.conf" ]; then cp -p "$Y/plymouthd.conf" /etc/plymouth/plymouthd.conf
+    elif [ -f "$Y/plymouthd.conf.yoktu" ]; then rm -f /etc/plymouth/plymouthd.conf; fi
+    t=$(cat "$Y/plymouth-tema" 2>/dev/null); [ -n "$t" ] && [ "$(plymouth-set-default-theme 2>/dev/null)" != "$t" ] && plymouth-set-default-theme "$t" 2>/dev/null
+    if [ -e /etc/systemd/system/acilis-onay.service ]; then
+      systemctl disable acilis-onay.service >/dev/null 2>&1; rm -f /etc/systemd/system/acilis-onay.service; systemctl daemon-reload 2>/dev/null
+    fi
+    if [ -e /etc/init.d/acilis-onay ]; then update-rc.d -f acilis-onay remove >/dev/null 2>&1; rm -f /etc/init.d/acilis-onay; fi
+    rm -f /etc/grub.d/07_acilis_koruma /etc/grub.d/42_acilis_yedek
+    rm -rf /usr/share/plymouth/themes/$AD
+    for f in /boot/initrd.img-*; do
+      v=${f#/boot/initrd.img-}
+      # içinde bu tema olan ya da okunamayan (yarıda kalmış) initrd yeniden üretilir
+      if command -v lsinitramfs >/dev/null; then icerik=$(lsinitramfs "$f" 2>/dev/null); ok=$?
+      else icerik=$(lsinitrd "$f" 2>/dev/null); ok=$?; fi
+      if [ $ok = 0 ] && ! printf '%s\n' "$icerik" | grep -q "themes/$AD/"; then continue; fi
+      echo "initrd eski temayla yenileniyor: $v"
+      if command -v update-initramfs >/dev/null; then ok=0; update-initramfs -u -k "$v" && ok=1
+      else ok=0; dracut -f "$f" "$v" && ok=1; fi
+      [ $ok = 1 ] || { [ -f "$Y/initrd.img-$v" ] && cp -p "$Y/initrd.img-$v" "$f"; }
+    done
+    update-grub || cp -p "$Y/grub.cfg" /boot/grub/grub.cfg
+    grub-editenv "$ENVF" unset acilis_durum 2>/dev/null
+    rm -rf /boot/grub/themes/$AD "$BY"; rm -f "$V/kurulu" "$V/onceki-tema" -r
+    [ "${2:-}" = --sessiz ] || echo "Tamam: açılış kurulumdan önceki hâline döndü. Yedekler $Y içinde duruyor."
+    rm -f /usr/local/sbin/acilis ;;
+  *) sed -n '2,6p' "$0" | sed 's/^# *//'; exit 1 ;;
+esac

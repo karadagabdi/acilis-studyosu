@@ -1,0 +1,7 @@
+node_modules/
+dist/
+studyo/public/paket/
+studyo/public/wasm/
+*.tar.gz
+*.zip
+*.tsbuildinfo

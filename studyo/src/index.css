@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+/* Açılış Stüdyosu: sakin, mineral gri bir tezgâh. Renk yalnızca önizlemede ve seçilen temadan gelir. */
+@theme {
+  --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-zemin: oklch(0.935 0.008 165);      /* sayfa */
+  --color-yuzey: oklch(0.972 0.004 165);      /* kutular */
+  --color-yuzey-2: oklch(0.895 0.01 165);     /* basılı / seçili zemin */
+  --color-murekkep: oklch(0.23 0.025 175);    /* yazı */
+  --color-soluk: oklch(0.47 0.02 170);        /* ikincil yazı */
+  --color-cizgi: oklch(0.83 0.012 165);
+  --color-odak: oklch(0.5 0.09 178);
+  --color-hata: oklch(0.52 0.17 28);
+  --color-ekran: oklch(0.17 0.01 170);        /* önizleme çerçevesi */
+
+  --radius-k: 6px;
+  --radius-b: 14px;
+
+  --text-2xs: 0.75rem;
+  --ease-cik: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { background: var(--color-zemin); color: var(--color-murekkep); }
+  body { font-family: var(--font-sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+  ::selection { background: oklch(0.85 0.06 175); }
+  :focus-visible { outline: 2px solid var(--color-odak); outline-offset: 2px; }
+  input[type="color"] { -webkit-appearance: none; appearance: none; border: none; padding: 0; background: none; cursor: pointer; }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch { border: 1px solid oklch(0 0 0 / 0.18); border-radius: 5px; }
+  input[type="color"]::-moz-color-swatch { border: 1px solid oklch(0 0 0 / 0.18); border-radius: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

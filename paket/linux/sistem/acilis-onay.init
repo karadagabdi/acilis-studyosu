@@ -1,0 +1,13 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          acilis-onay
+# Required-Start:    $all
+# Required-Stop:
+# Default-Start:     2 3 4 5
+# Default-Stop:
+# Short-Description: Yeni açılış temasının sorunsuz açıldığını onaylar
+### END INIT INFO
+case "$1" in
+  start) [ -x /usr/local/sbin/acilis ] && setsid /usr/local/sbin/acilis onayla </dev/null >/dev/null 2>&1 & ;;
+esac
+exit 0

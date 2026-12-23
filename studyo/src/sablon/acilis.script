@@ -1,0 +1,180 @@
+// Açılış Stüdyosu - Plymouth teması
+// Ortanın biraz üstünde fotoğraf (varsa), altında karşılama yazısı belirir; sistem açılana dek
+// imleç yanıp söner. Kapanışta veda yazısı hazır durur.
+// Bu dosyayı Açılış Stüdyosu üretti: değerler sayfada seçilenlerdir.
+
+//@VERI@
+YANIP = 27;                     // imleç yarım dönemi: ~0.54 sn
+
+Window.SetBackgroundTopColor(ZEMIN_R, ZEMIN_G, ZEMIN_B);
+Window.SetBackgroundBottomColor(ZEMIN_R, ZEMIN_G, ZEMIN_B);
+
+ekran.x = Window.GetX(0);
+ekran.y = Window.GetY(0);
+ekran.w = Window.GetWidth(0);
+ekran.h = Window.GetHeight(0);
+
+kapaniyor = 0;
+if (Plymouth.GetMode() == "shutdown" || Plymouth.GetMode() == "reboot") kapaniyor = 1;
+
+// Büyük ekranda (1440p ve üstü) iki kat çözünürlüklü görseller
+buyuk = 0;
+if (ekran.h >= 1400) buyuk = 1;
+fun yukle(ad) {
+    if (buyuk) return Image(ad + "@2x.png");
+    return Image(ad + ".png");
+}
+
+if (kapaniyor) { isim.img = yukle("ayrilis"); yazi_en = KAPANIS_EN; }
+else { isim.img = yukle("hosgeldin"); yazi_en = ACILIS_EN; }
+if (IMLEC) imlec.img = yukle("imlec");
+if (FOTO) foto.img = yukle("foto");
+
+// oran: tasarım 1080 satırlık ekrana göre; yazı ekran eninin %85'ini geçmez
+oran = 1;
+if (buyuk) oran = ekran.h / 1080;
+else if (ekran.h < 700) oran = ekran.h / 1080;
+if (yazi_en * oran > ekran.w * 0.85) oran = ekran.w * 0.85 / yazi_en;
+olcek = oran;
+if (buyuk) olcek = oran / 2;
+fun olcekle(img) {
+    if (olcek == 1) return img;
+    return img.Scale(Math.Int(img.GetWidth() * olcek + 0.5), Math.Int(img.GetHeight() * olcek + 0.5));
+}
+isim.img = olcekle(isim.img);
+isim.w = isim.img.GetWidth();
+isim.h = isim.img.GetHeight();
+isim.x = ekran.x + Math.Int((ekran.w - isim.w) / 2);
+
+if (FOTO) {
+    foto.img = olcekle(foto.img);
+    foto.x = ekran.x + Math.Int((ekran.w - foto.img.GetWidth()) / 2);
+    foto.y = ekran.y + Math.Int(ekran.h * 0.41 - foto.img.GetHeight() / 2);
+    isim.y = foto.y + foto.img.GetHeight() + Math.Int(ARALIK * oran);
+    foto.sprite = Sprite(foto.img);
+    foto.sprite.SetPosition(foto.x, foto.y, 1);
+    foto.sprite.SetOpacity(kapaniyor);
+}
+else isim.y = ekran.y + Math.Int((ekran.h - isim.h) / 2);
+
+isim.sprite = Sprite();
+isim.sprite.SetPosition(isim.x, isim.y, 1);
+if (IMLEC) {
+    imlec.img = olcekle(imlec.img);
+    imlec.sprite = Sprite(imlec.img);
+    imlec.sprite.SetOpacity(0);
+}
+
+yazilan = 0;                    // ekrandaki harf sayısı
+tik = 0;
+son_tus = 0;
+bitti = 0;
+
+fun imlec_koy(x) {
+    if (IMLEC) global.imlec.sprite.SetPosition(isim.x + Math.Int(x * oran), isim.y + Math.Int(IMLEC_Y * oran), 2);
+}
+fun kirp(en) {
+    if (en >= isim.w) { global.isim.sprite.SetImage(isim.img); global.isim.sprite.SetOpacity(1); return; }
+    if (en < 1) { global.isim.sprite.SetOpacity(0); return; }
+    global.isim.sprite.SetImage(isim.img.Crop(0, 0, en, isim.h));
+    global.isim.sprite.SetOpacity(1);
+}
+fun goster(n) {
+    if (n == 0) kirp(0);
+    else if (n == HARF) kirp(isim.w);
+    else kirp(Math.Int(kes[n] * oran));
+    imlec_koy(yer[n]);
+}
+
+if (kapaniyor || ANIM == 0) {
+    yazilan = HARF;
+    bitti = 1;
+    kirp(isim.w);
+    if (kapaniyor) imlec_koy(KAPANIS_IMLEC);
+    else imlec_koy(yer[HARF]);
+}
+else if (ANIM == 3) {
+    isim.sprite.SetImage(isim.img);
+    isim.sprite.SetOpacity(0);
+    imlec_koy(yer[HARF]);
+}
+else goster(0);
+
+fun yenile() {
+    global.tik++;
+    if (FOTO && !kapaniyor && tik <= 20) global.foto.sprite.SetOpacity(tik / 20);   // 0.4 sn'de belirir
+    if (!bitti) {
+        if (ANIM == 1) {
+            if (yazilan < HARF && tik >= an[yazilan + 1]) {
+                global.yazilan++;
+                global.son_tus = tik;   // yazarken imleç sönmez
+                goster(yazilan);
+            }
+            if (yazilan == HARF) global.bitti = 1;
+        }
+        else {
+            local.k = Math.Clamp((tik - 22) / SURE, 0, 1);
+            if (ANIM == 2) {
+                local.t = 1 - (1 - k) * (1 - k) * (1 - k);
+                kirp(Math.Int(isim.w * t));
+                imlec_koy(yer[HARF] * t);
+            }
+            else global.isim.sprite.SetOpacity(k);
+            global.son_tus = tik;
+            if (k >= 1) global.bitti = 1;
+        }
+    }
+    if (IMLEC) {
+        if (ANIM == 3 && !bitti) global.imlec.sprite.SetOpacity(Math.Clamp((tik - 22) / SURE, 0, 1));
+        else if (Math.Int((tik - son_tus) / YANIP) % 2 == 0) global.imlec.sprite.SetOpacity(1);
+        else global.imlec.sprite.SetOpacity(0);
+    }
+}
+Plymouth.SetRefreshFunction(yenile);
+
+// Mesajlar (disk denetimi vb.)
+mesaj.sprite = Sprite();
+fun mesaj_goster(yazi) {
+    if (Plymouth.GetMode() != "boot") return;
+    local.g = Image.Text(yazi, SOLUK_R, SOLUK_G, SOLUK_B);
+    global.mesaj.sprite.SetImage(g);
+    global.mesaj.sprite.SetPosition(ekran.x + Math.Int((ekran.w - g.GetWidth()) / 2), ekran.y + Math.Int(ekran.h * 0.9), 10);
+    global.mesaj.sprite.SetOpacity(1);
+}
+fun mesaj_gizle(yazi) { global.mesaj.sprite.SetOpacity(0); }
+Plymouth.SetMessageFunction(mesaj_goster);
+Plymouth.SetHideMessageFunction(mesaj_gizle);
+
+// Parola alanı (disk şifreliyse)
+parola.img = Image("parola.png");
+parola.nokta = Image("nokta.png");
+parola.sprite = Sprite();
+parola.yazi = Sprite();
+parola.x = ekran.x + Math.Int((ekran.w - parola.img.GetWidth()) / 2);
+parola.y = isim.y + isim.h + 60;
+if (parola.y + 120 > ekran.y + ekran.h) parola.y = ekran.y + ekran.h - 120;
+
+fun parola_goster(soru, adet) {
+    global.parola.sprite.SetImage(parola.img);
+    global.parola.sprite.SetPosition(parola.x, parola.y, 20);
+    global.parola.sprite.SetOpacity(1);
+    local.g = Image.Text(soru, SOLUK_R, SOLUK_G, SOLUK_B);
+    global.parola.yazi.SetImage(g);
+    global.parola.yazi.SetPosition(ekran.x + Math.Int((ekran.w - g.GetWidth()) / 2), parola.y + 68, 20);
+    global.parola.yazi.SetOpacity(1);
+    for (local.i = 0; i < 21; i++) {
+        if (!global.noktalar[i]) {
+            global.noktalar[i] = Sprite(parola.nokta);
+            global.noktalar[i].SetPosition(parola.x + 22 + i * 18, parola.y + 20, 21);
+        }
+        if (i < adet) global.noktalar[i].SetOpacity(1);
+        else global.noktalar[i].SetOpacity(0);
+    }
+}
+fun normal_goster() {
+    global.parola.sprite.SetOpacity(0);
+    global.parola.yazi.SetOpacity(0);
+    for (local.i = 0; global.noktalar[i]; i++) global.noktalar[i].SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(parola_goster);
+Plymouth.SetDisplayNormalFunction(normal_goster);

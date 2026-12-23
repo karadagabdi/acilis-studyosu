@@ -1,0 +1,4 @@
+node_modules
+dist
+public/paket
+public/wasm

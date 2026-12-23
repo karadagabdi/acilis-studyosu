@@ -1,0 +1,10 @@
+[Unit]
+Description=Açılış Stüdyosu: yeni açılış temasının sorunsuz açıldığını onaylar
+After=multi-user.target display-manager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/acilis onayla
+
+[Install]
+WantedBy=multi-user.target

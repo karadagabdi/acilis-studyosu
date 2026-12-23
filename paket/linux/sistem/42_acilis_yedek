@@ -1,0 +1,15 @@
+#!/bin/sh
+# "Eski açılış (yedek)" menü satırı: kurulum anındaki, çalıştığı bilinen çekirdek ve initrd
+set -e
+. /usr/share/grub/grub-mkconfig_lib
+BY=/boot/acilis-yedek
+[ -f $BY/bilgi ] || exit 0
+. $BY/bilgi
+[ -f $BY/vmlinuz ] && [ -f $BY/initrd.img ] && [ -d "/lib/modules/$SURUM/kernel" ] || exit 0
+AYGIT=$(${grub_probe:-grub-probe} --target=device $BY/vmlinuz)
+echo 'menuentry "Eski açılış (yedek)" --id acilis-yedek {'
+echo "  insmod gzio"
+prepare_grub_to_access_device "$AYGIT" | sed 's/^/  /'
+echo "  linux $(make_system_path_relative_to_its_root $BY/vmlinuz) $KOMUT acilis.yedek=1"
+echo "  initrd $(make_system_path_relative_to_its_root $BY/initrd.img)"
+echo "}"
